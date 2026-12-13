@@ -1,18 +1,23 @@
 # RuqenAI
 
-Work on a project from **RuqenAI Studio** for Windows or the **OpenTUI CLI**. Start in Plan to review a proposed approach, then switch to Build to make changes. Choose a local Ollama model or configure a cloud provider.
+RuqenAI is a coding assistant for Windows and the terminal. Use a local model through Ollama or connect a cloud provider.
+
+- [Studio for Windows](TauriDesktopApp/README.md) runs on Tauri v2, Rust, React and SQLite.
+- [The terminal client](#opentui-cli) uses OpenTUI and requires Node.js 26.4 or newer.
 
 ## RuqenAI Studio
 
 ![RuqenAI Studio with its mountain backdrop, project navigation and prompt](docs/media/studio.png)
 
-Review a plan, select **Yes, build it**, then follow the to-dos above the composer. Expand **Worked for** to inspect tool calls and line-by-line changes. Drag chats between projects or use the timeline to jump back to an earlier prompt.
+Start Ollama and open the model picker. Studio lists installed chat models automatically. If you install another model, reopen the picker to refresh the list.
+
+Use **Plan** to review a proposed change. Select **Yes, build it** to start work, then expand **Worked for** to inspect the diff.
 
 ![Studio model picker and thinking effort control](docs/media/studio-models.png)
 
-Click the model to adjust thinking effort on supported models. Click its name again to switch models. Configure local STDIO or Streamable HTTP connections under **Settings → MCP servers**.
-
-Studio uses Tauri v2, Rust, React and SQLite. See the [Windows build and setup guide](TauriDesktopApp/README.md). Studio stores chats separately. Use **Import from RuqenAI** to copy existing conversations.
+- Click the model name to adjust reasoning effort where supported. Click the name inside the popover to switch models.
+- Add STDIO or Streamable HTTP servers under **Settings → MCP servers**.
+- Choose **Import from RuqenAI** to copy existing chats into Studio’s separate local database.
 
 ## OpenTUI CLI
 
@@ -20,11 +25,9 @@ Studio uses Tauri v2, Rust, React and SQLite. See the [Windows build and setup g
 
 Launch `ruqenai` in a project folder to see that folder’s chats. Press **Shift+Tab** to switch between Plan and Build. Use `/models` to choose a model, `/provider` to set up a connection and `/compact` to condense a long conversation.
 
-## Start
-
 ### Install from npm
 
-Install the published CLI with npm. For the changes on this branch, follow the source instructions below.
+Use Node.js 26.4 or newer.
 
 ```sh
 npm install -g ruqenai
@@ -46,7 +49,7 @@ npm start
 
 To use the Windows launcher, run `npm run build` and then `.\ruqenai.cmd`. If the CLI is installed or linked, use `ruqenai`. For local models, start Ollama and install a model before selecting it in Ruqenai.
 
-Each launch opens a blue and white Build chat. Leaving a new tab before sending discards its draft and queued attachments. Original files stay on disk. Running replies continue in their tabs, marked by spinning dots. Use `/sessions` to reopen a saved conversation. Right-click a tab to rename, close or delete it.
+New chats start in Build mode. Leaving a new tab before sending discards its draft and queued attachments. Original files stay on disk. Running replies continue in their tabs, marked by spinning dots. Use `/sessions` to reopen a saved conversation. Right-click a tab to rename, close or delete it.
 
 Use `/eco` for green accents and low token use in the current chat. Click an activity summary to expand provider reasoning and tool calls. Speed uses output tokens divided by elapsed turn time, including tool work. A tilde marks estimates based on text length when the provider omits usage. The sidebar estimates context size and lists configured MCP servers, planned tasks and tracked edits.
 

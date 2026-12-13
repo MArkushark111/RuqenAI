@@ -6,7 +6,7 @@ Windows desktop client built with Tauri 2, React, TypeScript, Tailwind CSS and s
 
 Run the installer in release or launch the portable executable with WebView2Loader.dll beside it. Windows needs the Microsoft Edge WebView2 runtime. Studio has its own app identity and data directory.
 
-Open Settings with Ctrl+, to manage keys. Keys saved here use Windows Credential Manager. The Rust client also looks up provider environment variables and the existing ~/.ruqenai/.env file. Removing a desktop key leaves those fallback sources intact. Model availability depends on the selected account. Open the model picker to refresh the list or enter an exact model ID. Ollama uses the local server on port 11434.
+Open Settings with Ctrl+, to manage keys. Keys saved here use Windows Credential Manager. The Rust client also looks up provider environment variables and the existing ~/.ruqenai/.env file. Removing a desktop key leaves those fallback sources intact. Model availability depends on the selected account. Studio checks for Ollama on localhost port 11434 at startup, when the window regains focus and when you open the model picker. Installed chat models appear under **Ollama Local** without an API key.
 
 Select **Import from RuqenAI** to copy local JSON session messages and project folders once per session ID. This skips existing imports, tool logs and binary attachments. Deleting an imported chat in Studio leaves the source available to import again. The database is local, unencrypted, at %LOCALAPPDATA%/ai.ruqen.studio/studio.sqlite3. It includes attachment data. Sending a message shares the conversation and its attachments with the chosen provider.
 
