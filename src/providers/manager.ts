@@ -312,7 +312,7 @@ export class ProviderManager {
     yield* withRateLimit(provider.id, options.signal, OpenAICompatClient.streamChat(provider, apiKey, endpoint, messages, model, options));
   }
 
-  public static async discoverModels(providerId: string, candidate: ProviderCandidate = {}): Promise<ProviderModels> {
+  public static async discoverModels(providerId: string, candidate: ProviderCandidate = {}, liveOnly = false): Promise<ProviderModels> {
     const provider = ProviderCatalog.get(providerId);
     if (!provider) return { status: 'unavailable', models: [], detail: 'Unknown provider.' };
     if (ProviderCatalog.connection(provider.id) === 'catalog') {
@@ -346,7 +346,7 @@ export class ProviderManager {
       if (provider.id === 'zai' && models.length === 0) {
         return providerInfo(provider, 'catalog', 'Z.ai returned an empty model list. Catalog entries require access on your account.');
       }
-      return { provider, status: 'live', models: mergeKnownModels(provider, models), detail };
+      return { provider, status: 'live', models: liveOnly ? models : mergeKnownModels(provider, models), detail };
     } catch (error) {
       return providerInfo(provider, 'catalog', describeStreamError(provider.name, error, apiKey));
     }

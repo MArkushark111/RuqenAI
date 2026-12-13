@@ -12,7 +12,14 @@ import { sanitizeToolHistory } from '../providers/toolHistory.js';
 import { mergeUsage } from '../providers/usage.js';
 import { restoreFiles } from './workspace.js';
 
+function retainedReports(session: SavedSession) {
+  const ids = new Set(session.messages.map(m => m.id));
+  return Object.fromEntries(Object.entries(session.reports ?? {}).filter(([id]) => ids.has(id)));
+}
+
+export interface CompactReport { text: string; input?: number; output?: number }
 export interface SavedSession {
+  reports?: Record<string, CompactReport>;
   id: string;
   name: string;
   createdAt: number;
@@ -246,7 +253,26 @@ export class SessionManager {
     this.currentSession.messages = [];
     delete this.currentSession.contextStart;
     delete this.currentSession.contextSummary;
+    delete this.currentSession.reports;
     this.save();
+  }
+
+  public async revertPrompt(id:string) {
+    const session=this.currentSession;
+    const index=session.messages.findIndex(m=>m.id===id && m.role==='user');
+    if(index<0)throw new Error('Prompt no longer available.');
+    const rollback:Array<()=>Promise<void>>=[];
+    const snapshot=session.messages;
+    const count=snapshot.length;
+    try {
+      for(const m of snapshot.slice(index).reverse()){
+        if(m.fileChanges?.length)rollback.push(await restoreFiles(m.fileChanges));
+      }
+      if(this.currentSession!==session || session.messages!==snapshot || snapshot.length!==count || !this.rewindToPrompt(id))throw new Error('Chat changed or could not be saved.');
+    }catch(error){
+      for(const undo of rollback.reverse())await undo();
+      throw error;
+    }
   }
 
   public rewindToPrompt(id: string): boolean {
@@ -254,8 +280,9 @@ export class SessionManager {
     const index = session.messages.findIndex((message) => message.id === id && message.role === 'user');
     if (index < 0) return false;
     const rewound = { ...session, messages: session.messages.slice(0, index) };
+    rewound.reports = retainedReports(rewound);
     if (rewound.contextStart !== undefined && index < rewound.contextStart) {
-      rewound.contextStart = index;
+      rewound.contextStart = 0;
       delete rewound.contextSummary;
     }
     if (!this.save(rewound)) return false;
@@ -263,7 +290,7 @@ export class SessionManager {
     return true;
   }
 
-  public forkBranch(newBranchId: string): SavedSession {
+  public forkBranch(newBranchId: string, end = this.currentSession.messages.length): SavedSession {
     if (!validSessionId(newBranchId)) throw new Error('Invalid session name');
     const forked: SavedSession = {
       id: newBranchId,
@@ -273,25 +300,34 @@ export class SessionManager {
       branchFrom: this.currentSession.id,
       workspace: this.currentSession.workspace,
       ecoMode: this.currentSession.ecoMode,
-      messages: [...this.currentSession.messages],
+      messages: this.currentSession.messages.slice(0,end),
       attachedFiles: [...this.currentSession.attachedFiles],
       totalTokens: this.currentSession.totalTokens,
       usage: this.currentSession.usage ? { ...this.currentSession.usage } : undefined,
       contextStart: this.currentSession.contextStart,
       contextSummary: this.currentSession.contextSummary,
     };
+    forked.reports = retainedReports({ ...forked, reports: this.currentSession.reports });
+    if(end<this.currentSession.messages.length){
+      if((forked.contextStart??0)>end){delete forked.contextSummary;delete forked.contextStart;}
+      forked.usage={};forked.totalTokens=0;forked.attachedFiles=[];
+      for(const m of forked.messages){mergeUsage(forked.usage,m.usage);forked.totalTokens+=m.tokens??0;}
+    }
     if (!this.save(forked, 'wx')) throw new Error('A session already uses this name or could not be saved.');
     this.currentSession = forked;
     return forked;
   }
 
   public async compactContext(summarize: (previous: string, messages: ChatMessage[]) => Promise<string>,
-    session = this.currentSession, signal?: AbortSignal): Promise<string> {
+    session = this.currentSession, signal?: AbortSignal, report?: CompactReport): Promise<string> {
     const msgs = session.messages;
     const messageCount = msgs.length;
     const before = this.contextStart(session);
-    let keepFrom = Math.max(0, msgs.length - 8);
-    if (keepFrom > 0 && msgs[keepFrom].role === 'assistant' && msgs[keepFrom - 1].role === 'user') keepFrom--;
+    // Keep the latest request verbatim. A completed single turn can be compacted manually.
+    let keepFrom = msgs.length;
+    while (keepFrom > before && msgs[keepFrom - 1].role !== 'user') keepFrom--;
+    if (keepFrom > before) keepFrom--;
+    if (keepFrom === before && msgs.at(-1)?.role === 'assistant') keepFrom = msgs.length;
     keepFrom = Math.max(keepFrom, before);
     // Do not begin the retained window with tool results whose assistant call was
     // summarized away; that produces orphaned tool_call_ids on the next request.
@@ -305,6 +341,7 @@ export class SessionManager {
       throw new Error('The chat changed during compaction.');
     }
     const next = { ...session, contextStart: keepFrom, contextSummary: summary };
+    if (report && msgs.length) next.reports = { ...session.reports, [msgs[msgs.length - 1].id]: { ...report, text: summary } };
     if (!this.save(next)) throw new Error('Could not save the compacted context.');
     Object.assign(session, next);
     return `Summarized ${keepFrom - from} older messages for future replies. The transcript is still available.`;
@@ -312,19 +349,21 @@ export class SessionManager {
 
   /** Rough token estimate (~4 chars/token) of what the model would see for this session. */
   public estimatedContextTokens(session = this.currentSession): number {
-    const start = this.contextStart(session);
-    let chars = session.contextSummary?.length ?? 0;
-    for (const message of session.messages.slice(start)) {
-      chars += message.content.length + (message.reasoningContent?.length ?? 0)
+    let chars = 0;
+    for (const message of this.modelContext(session)) {
+      chars += 16 + message.content.length + (message.toolCalls?.length ? message.reasoningContent?.length ?? 0 : 0)
         + (message.toolCalls?.reduce((n, call) => n + call.name.length + call.arguments.length, 0) ?? 0);
     }
     return Math.ceil(chars / 4);
   }
 
-  /** Compacts only when the estimated context passes ~75% of the model's window. */
+  /** Count only history that has not already been summarized. */
   public needsCompaction(session = this.currentSession, contextWindow = 128_000): boolean {
     const window = Number.isFinite(contextWindow) && contextWindow > 0 ? contextWindow : 128_000;
-    return this.estimatedContextTokens(session) > window * 0.75;
+    const count=session.messages.length-this.contextStart(session);
+    if(count<2)return false;
+    const threshold=configManager.get().compactThreshold;
+    return (threshold>0 && count>=threshold) || this.estimatedContextTokens(session) >= window * 0.75;
   }
 
   public modelContext(session = this.currentSession): ChatMessage[] {
@@ -332,11 +371,10 @@ export class SessionManager {
     const recent = sanitizeToolHistory(session.messages.slice(start))
       .filter((message) => !message.error || message.content);
     if (!start) return recent;
-    // Every user prompt in the compacted range stays verbatim — compaction may only
-    // summarize assistant/tool bulk, never what the user actually asked for.
+    // Keep a bounded set of recent request excerpts alongside the summary.
     const priorRequests: string[] = [];
-    let budget = 24_000;
-    for (let index = start - 1; index >= 0 && priorRequests.length < 20 && budget > 0; index--) {
+    let budget = 2400;
+    for (let index = start - 1; index >= 0 && priorRequests.length < 3 && budget > 0; index--) {
       const message = session.messages[index];
       if (message.role !== 'user' || !message.content.trim()) continue;
       const text = message.content.trim().slice(0, 2000);
@@ -346,7 +384,7 @@ export class SessionManager {
     const pinnedRequest: ChatMessage[] = priorRequests.length ? [{
       role: 'system',
       id: 'prior-requests',
-      content: 'Earlier requests from the user, kept verbatim so compaction cannot lose them.\n\n'
+      content: 'Historical request excerpts, oldest first. Later corrections take precedence.\n\n'
         + priorRequests.join('\n\n---\n\n'),
       timestamp: session.createdAt,
     }] : [];

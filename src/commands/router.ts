@@ -45,7 +45,7 @@ function argumentPath(value: string): string {
   return value;
 }
 
-function switchWorkspace(dir: string): CommandResult {
+function switchWorkspace(dir: string, terminal = false): CommandResult {
   const target = path.resolve(argumentPath(dir));
   let stat: fs.Stats;
   try {
@@ -59,15 +59,14 @@ function switchWorkspace(dir: string): CommandResult {
   configManager.reloadWorkspace();
   applyTheme(configManager.get().theme);
   // With workspace chats off, switching folders keeps the current chat instead of filtering sessions.
-  if (configManager.get().workspaceChats !== true) {
+  if (terminal ? configManager.get().terminalAllChats === true : configManager.get().workspaceChats !== true) {
     return { handled: true, output: `Workspace: ${target}\nChat: ${sessionManager.getSession().name}` };
   }
   const key = workspaceKey(target);
   const latest = SessionManager.listAll()
     .filter((chat) => chat.workspace && !chat.hidden && workspaceKey(chat.workspace) === key)
     .sort((a, b) => b.updatedAt - a.updatedAt)[0];
-  if (latest) sessionManager.switchSession(latest.id);
-  else sessionManager.startFreshSession();
+  if (!latest || !sessionManager.switchSession(latest.id)) sessionManager.startFreshSession();
   return { handled: true, output: `Workspace: ${target}\nChat: ${sessionManager.getSession().name}` };
 }
 
@@ -164,7 +163,7 @@ export class SlashCommandRouter {
       }
 
       case 'compact': {
-        const res = await AgentEngine.compact(signal);
+        const res = await AgentEngine.compact(signal, undefined, undefined, undefined, callbacks?.onSummary);
         return { handled: true, output: res };
       }
 
@@ -346,12 +345,12 @@ export class SlashCommandRouter {
 
       case 'workspace': {
         if (!argStr) return { handled: true, view: { kind: 'workspace' } };
-        return switchWorkspace(argStr);
+        return switchWorkspace(argStr, callbacks?.client === 'opentui');
       }
 
       case 'cd': {
         if (!argStr) return { handled: true, output: 'Usage: /cd <directory>' };
-        return switchWorkspace(argStr);
+        return switchWorkspace(argStr, callbacks?.client === 'opentui');
       }
 
       case 'diff': {

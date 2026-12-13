@@ -29,6 +29,7 @@ export type ThinkingEffort = 'Low' | 'Medium' | 'High' | 'XHigh';
 export type PermissionMode = 'ask' | 'approve' | 'full';
 
 export interface ModelMetadata {
+  thinkingValues?: (boolean | string)[];
   id: string;
   name: string;
   providerId: string;
@@ -67,6 +68,9 @@ export interface ProviderMetadata {
 }
 
 export interface ChatMessage {
+  planUpdated?: boolean;
+  /** Presentation metadata captured at send time. Older transcripts may not have it. */
+  turnInfo?: { model: string; mode: string };
   id: string;
   role: 'system' | 'user' | 'assistant' | 'tool';
   content: string;

@@ -1,0 +1,10 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "jsxImportSource": "@opentui/react",
+    "target": "ES2023",
+    "rootDir": "..",
+    "noEmit": true
+  },
+  "include": ["*.ts", "*.tsx"]
+}

@@ -41,7 +41,7 @@ export function suggestMentions(token: string) {
   return extensionMentions()
     .filter(({ label }) => {
       const target = label.slice(1).toLowerCase();
-      return target.startsWith(query) || target.split(':')[1].includes(query);
+      return target.startsWith(query) || target.split(':')[1]?.includes(query);
     })
     .sort((a, b) => Number(b.label.toLowerCase() === token.toLowerCase()) - Number(a.label.toLowerCase() === token.toLowerCase())
       || a.label.localeCompare(b.label));

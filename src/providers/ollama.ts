@@ -23,11 +23,11 @@ function thinkingSettings(details: OllamaModelDetails | undefined, options: Chat
   if (options.thinkingEnabled === undefined) return undefined;
   if (!values && !details?.capabilities?.includes('thinking')) return undefined;
   if (values?.length === 1 && values[0] === false) return undefined;
-  if (!options.thinkingEnabled) return false;
+  if (!options.thinkingEnabled) return values?.length && !values.includes(false) ? values[0] : false;
   const effort = (options.thinkingEffort ?? 'High').toLowerCase();
   if (values?.includes(effort)) return effort;
   if (effort === 'xhigh' && values?.includes('high')) return 'high';
-  return true;
+  return values?.includes('high') ? 'high' : true;
 }
 
 function modelMetadata(name: string, details: OllamaModelDetails | undefined): ModelMetadata {
@@ -52,6 +52,7 @@ function modelMetadata(name: string, details: OllamaModelDetails | undefined): M
     contextWindow: contextWindow ?? 0,
     chatSupport: chat === undefined ? 'unknown' : chat ? 'supported' : 'unsupported',
     supportsThinking,
+    thinkingValues: supportsThinking ? details?.thinking?.values : undefined,
   };
 }
 

@@ -24,27 +24,33 @@ program.action(async ({ lan }: { lan?: boolean }) => {
     return;
   }
 
-  const [{ render }, { createElement }, { App }] = await Promise.all([
-    import('ink'),
-    import('react'),
-    import('./ui/App.js'),
-  ]);
-  const useAlternateScreen = process.env.TERM !== 'dumb';
-  const [{ createTerminalInput }, { createFrameOutput }, { sessionManager }] = await Promise.all([
-    import('./ui/MouseListener.js'), import('./ui/FrameOutput.js'), import('./agent/context.js'),
-  ]);
-  sessionManager.startFreshSession();
-  const host = lan ? await (await import('./lan/host.js')).startLanHost() : undefined;
-  const input = useAlternateScreen ? createTerminalInput(process.stdin) : undefined;
-  const frames = useAlternateScreen ? createFrameOutput(process.stdout) : undefined;
-  if (useAlternateScreen) process.stdout.write('\x1b[?1049h\x1b[H\x1b[?2004h');
-  try {
-    await render(createElement(App, { onPaste: input?.onPaste }), { stdin: input?.stdin ?? process.stdin, stdout: frames?.stdout ?? process.stdout, debug: useAlternateScreen }).waitUntilExit();
-  } finally {
-    host?.close();
-    frames?.stop();
-    if (useAlternateScreen) process.stdout.write('\x1b[?2004l\x1b[?1049l');
+  const [major, minor] = process.versions.node.split('.').map(Number);
+  if (major < 26 || (major === 26 && minor < 4)) {
+    console.error('Ruqenai OpenTUI requires Node.js 26.4 or newer.');
+    process.exitCode = 1;
+    return;
   }
+  if (!process.execArgv.includes('--experimental-ffi')) {
+    const { spawnSync } = await import('node:child_process');
+    const child = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', '--experimental-ffi',
+      ...process.execArgv, ...process.argv.slice(1)], { stdio: 'inherit' });
+    if (child.error) throw child.error;
+    process.exitCode = child.status ?? 1;
+    return;
+  }
+  const entry = import.meta.url.endsWith('.tsx') ? '../OpenTUI/index.tsx' : './opentui.js';
+  await (await import(entry)).launch(lan);
+});
+
+program.command('update').alias('upgrade').description('Check npm and install a newer global release').option('--check','Check without installing').action(async ({check})=>{
+  const {checkForUpdate,canInstallUpdate,installUpdate}=await import('./updates.js');
+  const release=await checkForUpdate();
+  if(!release)return console.log('Ruqenai '+installedVersion+' · No newer npm release available.');
+  console.log('Ruqenai '+installedVersion+' → '+release);
+  if(check)return;
+  if(!await canInstallUpdate())return console.log('Linked or local checkout. To switch to the published version run npm install -g ruqenai@'+release);
+  await installUpdate(release);
+  console.log('Installed Ruqenai '+release+'.');
 });
 
 program.command('pair').description('Print the Android companion pairing code').action(async () => {

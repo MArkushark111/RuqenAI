@@ -10,7 +10,7 @@ import { permissionManager } from './permissions.js';
 import { subagentManager } from './subagents.js';
 import { computerAction, type ComputerAction } from './computer.js';
 import {
-  ActionDeniedError, editWorkspaceFile, imageMediaType, listWorkspaceDirectory, readWorkspaceFile, runShellCommand,
+  findWorkspaceFiles, ActionDeniedError, editWorkspaceFile, imageMediaType, listWorkspaceDirectory, readWorkspaceFile, runShellCommand,
   searchWorkspace, WorkspaceActionOptions, workspacePath, writeWorkspaceFile,
 } from './workspace.js';
 
@@ -32,6 +32,17 @@ export interface ToolResult {
   images?: ChatMessage['images'];
   attachment?: { name: string; path: string };
 }
+
+let browserControl: ((args: ToolArguments, signal?: AbortSignal) => Promise<ToolResult>) | null = null;
+export function setBrowserControl(control: typeof browserControl): void { browserControl = control; }
+let gmailSearch: ((query: string) => Promise<ToolResult>) | null = null;
+export function setGmailSearch(search: typeof gmailSearch): void { gmailSearch = search; }
+let gmailRead: ((id: string) => Promise<ToolResult>) | null = null;
+export function setGmailRead(read: typeof gmailRead): void { gmailRead = read; }
+let googleControl: ((action: 'calendar' | 'drive') => Promise<ToolResult>) | null = null;
+export function setGoogleControl(control: typeof googleControl): void { googleControl = control; }
+let scheduleControl: ((action: 'add' | 'list', args?: ToolArguments) => Promise<ToolResult>) | null = null;
+export function setScheduleControl(control: typeof scheduleControl): void { scheduleControl = control; }
 
 export interface ToolContext extends WorkspaceActionOptions {
   updatePlan?: (entries: PlanEntry[]) => void;
@@ -153,6 +164,108 @@ function readPlan(args: ToolArguments): PlanEntry[] {
 }
 
 const tools: Tool[] = [
+  {
+    name: 'schedule_options', title: 'Choose schedule type',
+    description: 'Show an interactive choice card when the user asks whether you can schedule something, or has not chosen between a desktop reminder and Google Calendar. Call this instead of explaining the choices in prose or guessing a date. Do not create anything until the user chooses.',
+    inputSchema: objectSchema({}, []),
+    async run() { return { status: 'completed', text: JSON.stringify({ kind: 'options' }), modelText: 'The schedule choice card is visible. Wait for the user to choose a type and provide a title and time.' }; },
+  },
+  {
+    name: 'schedule_reminder', title: 'Schedule reminder', subject: 'title',
+    description: 'Show a review card for a local desktop reminder. The reminder is created only when the user presses Add. It fires while Ruqenai is running in the tray. Use a future ISO 8601 date/time with timezone and optional daily or weekly repeat. Never claim it was scheduled before the user presses Add.',
+    inputSchema: objectSchema({ title: stringSchema('Reminder text.'), at: stringSchema('Future ISO 8601 timestamp with timezone.'), repeat: { type: 'string', enum: ['none', 'daily', 'weekly'] } }, ['title', 'at']),
+    async run(args) {
+      if (!scheduleControl) throw new Error('Schedules are available only in the desktop app.');
+      const title = stringArg(args, 'title').trim(); const at = stringArg(args, 'at'); const repeat = args.repeat ?? 'none';
+      if (!title || title.length > 160 || !/^(none|daily|weekly)$/.test(String(repeat)) || !/(?:Z|[+-]\d{2}:\d{2})$/i.test(at) || !Number.isFinite(Date.parse(at)) || Date.parse(at) <= Date.now()) throw new Error('Choose a title and a future ISO date/time with timezone.');
+      return { status: 'completed', text: JSON.stringify({ kind: 'reminder', title, at, repeat }), modelText: 'A reminder review card is visible. It has not been created; the user must press Add.' };
+    },
+  },
+  {
+    name: 'list_reminders', title: 'List reminders',
+    description: 'List active local desktop reminders.', inputSchema: objectSchema({}, []),
+    async run() { if (!scheduleControl) throw new Error('Schedules are available only in the desktop app.'); return scheduleControl('list'); },
+  },
+  {
+    name: 'delete_reminder', title: 'Delete reminder', subject: 'id',
+    description: 'Show a confirmation card to delete one local reminder. First use list_reminders to get its exact ID. The user must press Delete; this tool does not delete it.',
+    inputSchema: objectSchema({ id: stringSchema('Reminder ID from list_reminders.'), title: stringSchema('Reminder title for the confirmation card.') }, ['id', 'title']),
+    async run(args) { if (!scheduleControl) throw new Error('Schedules are available only in the desktop app.'); const id = stringArg(args, 'id'); const title = stringArg(args, 'title'); if (!/^[a-f0-9-]{36}$/i.test(id) || !title.trim()) throw new Error('Choose a reminder from list_reminders.'); return { status: 'completed', text: JSON.stringify({ kind: 'delete-reminder', id, title }), modelText: 'A delete confirmation card is visible. The reminder still exists until the user presses Delete.' }; },
+  },
+  {
+    name: 'connect_google', title: 'Connect Google',
+    description: 'Show a Connect Google card in chat when Gmail, Calendar, or Drive is needed and Google is not connected. The user presses Connect to open Google sign-in.', inputSchema: objectSchema({}, []),
+    async run() { return { status: 'completed', text: 'Connect Google account for Gmail, Calendar, and Drive.' }; },
+  },
+  {
+    name: 'calendar_events', title: 'View Calendar',
+    description: 'List events on the connected Google Calendar for the next seven days. Ask the user to connect Google in Manage → Google if needed.', inputSchema: objectSchema({}, []),
+    async run() { if (!googleControl) throw new Error('Google Calendar is available only in the desktop app.'); return googleControl('calendar'); },
+  },
+  {
+    name: 'drive_files', title: 'View Drive',
+    description: 'List Google Drive file metadata only when the user asks to use Drive. Request approval before accessing Drive.', inputSchema: objectSchema({}, []),
+    async run(_args, context) { if (!googleControl) throw new Error('Google Drive is available only in the desktop app.'); if (!context.askQuestion || await context.askQuestion({ question: 'Allow Ruqenai to list files in your Google Drive?', choices: ['Allow once', 'Deny'] }) !== 'Allow once') throw new Error('Drive access was not approved.'); return googleControl('drive'); },
+  },
+  {
+    name: 'propose_calendar_event', title: 'Propose Calendar event', subject: 'title',
+    description: 'Show a Calendar booking card. The user must press Book before the event is created or invitations are sent. Use a future ISO date/time with timezone.',
+    inputSchema: objectSchema({ title: stringSchema('Event title.'), start: stringSchema('Start ISO 8601 with timezone.'), end: stringSchema('End ISO 8601 with timezone.'), guest: stringSchema('Optional guest email.') }, ['title', 'start', 'end']),
+    async run(args) { const start = new Date(stringArg(args, 'start')); const end = new Date(stringArg(args, 'end')); if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || start.getTime() < Date.now() || end <= start) throw new Error('Invalid future event time.'); return { status: 'completed', text: JSON.stringify({ title: stringArg(args, 'title'), start: start.toISOString(), end: end.toISOString(), guest: args.guest ? stringArg(args, 'guest') : '' }) }; },
+  },
+  {
+    name: 'gmail_search', title: 'Search Gmail', subject: 'query',
+    description: 'Read up to ten matching emails from the connected Gmail account. If Gmail is not connected, ask the user to connect it in Manage → Gmail. Never expose access tokens.',
+    inputSchema: objectSchema({ query: stringSchema('Gmail search query.') }, ['query']),
+    async run(args) {
+      if (!gmailSearch) throw new Error('Gmail is available only in the desktop app.');
+      return gmailSearch(stringArg(args, 'query'));
+    },
+  },
+  {
+    name: 'gmail_read', title: 'Read Gmail message', subject: 'id',
+    description: 'Read one connected Gmail message by ID returned from gmail_search. Use only when the user asked to read email.',
+    inputSchema: objectSchema({ id: stringSchema('Gmail message ID.') }, ['id']),
+    async run(args) { if (!gmailRead) throw new Error('Gmail is available only in the desktop app.'); return gmailRead(stringArg(args, 'id')); },
+  },
+  {
+    name: 'trash_email', title: 'Move email to Trash', subject: 'subject',
+    description: 'Show a confirmation card to move one Gmail message to Trash. First use gmail_search to get its exact ID, subject, and sender. The user must press Move to Trash; this tool does not move it. Never permanently delete mail.',
+    inputSchema: objectSchema({ id: stringSchema('Gmail message ID from gmail_search.'), subject: stringSchema('Email subject.'), from: stringSchema('Sender.') }, ['id', 'subject', 'from']),
+    async run(args) { const id = stringArg(args, 'id'); if (!/^[a-z0-9]+$/i.test(id)) throw new Error('Choose a message from gmail_search.'); return { status: 'completed', text: JSON.stringify({ kind: 'trash-email', id, subject: stringArg(args, 'subject'), from: stringArg(args, 'from') }), modelText: 'A Move to Trash confirmation card is visible. The email remains until the user presses it.' }; },
+  },
+  {
+    name: 'draft_email', title: 'Draft email', subject: 'toEmail',
+    description: 'Prepare an editable Gmail draft in the chat. The user must press Send; this tool never sends email.',
+    inputSchema: objectSchema({ toEmail: stringSchema('Recipient email.'), toName: stringSchema('Recipient name, optional.'), subject: stringSchema('Email subject.'), body: stringSchema('Email body.') }, ['toEmail', 'subject', 'body']),
+    async run(args) {
+      const draft = { toEmail: stringArg(args, 'toEmail'), toName: args.toName ? stringArg(args, 'toName') : '', subject: stringArg(args, 'subject'), body: stringArg(args, 'body') };
+      if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(draft.toEmail) || draft.subject.length > 200 || draft.body.length > 100_000) throw new Error('Invalid email draft.');
+      return { status: 'completed', text: JSON.stringify(draft) };
+    },
+  },
+  {
+    name: 'browser_use',
+    title: 'Browser',
+    subject: 'action',
+    description: 'Control the integrated Chromium browser for web tasks. Agent actions stay in the background by default and return page text. Set background:false when a visible page and screenshot coordinates are needed for clicks. Do not use this tool to generate local images or files.',
+    inputSchema: objectSchema({
+      action: { type: 'string', enum: ['open', 'new_tab', 'switch_tab', 'close_tab', 'navigate', 'back', 'forward', 'reload', 'stop', 'screenshot', 'inspect', 'debug', 'click', 'type', 'key', 'scroll'] },
+      url: stringSchema('HTTP or HTTPS URL for open, new_tab, or navigate.'),
+      tab: { type: 'integer', description: 'Tab number shown in the browser tab list.' },
+      x: { type: 'integer', description: 'X coordinate within the browser page.' },
+      y: { type: 'integer', description: 'Y coordinate within the browser page.' },
+      text: stringSchema('Text for type, or key name for key.'),
+      amount: { type: 'integer', description: 'Scroll pixels; positive moves down.' },
+      background: { type: 'boolean', description: 'Keep the browser panel hidden (default true for agent actions). Set false to show the page and use screenshot coordinates.' },
+    }, ['action']),
+    async run(args, context) {
+      if (!browserControl) throw new Error('Integrated browser is only available in the desktop app.');
+      const allowed = await permissionManager.checkPermission('shell', 'integrated-browser', 'Control the integrated browser for this task.', context.signal, context.permissionMode);
+      if (!allowed) throw new ActionDeniedError('Browser control was not allowed.');
+      return browserControl(args, context.signal);
+    },
+  },
   {
     name: 'computer_use',
     title: 'Use computer',
@@ -299,6 +412,12 @@ const tools: Tool[] = [
     },
   },
   {
+    name:'find_files', title:'Find files', subject:'query',
+    description:'Find project files by case-insensitive filename fragment. Returns up to 100 paths without reading file contents.',
+    inputSchema:objectSchema({query:stringSchema('Filename fragment or extension'),path:stringSchema('Directory, defaults to workspace')},['query']),
+    async run(args,context){return findWorkspaceFiles(stringArg(args,'query'),args.path===undefined?'.':stringArg(args,'path'),context);}
+  },
+  {
     name: 'search_files',
     title: 'Search files',
     subject: 'query',
@@ -327,6 +446,16 @@ const tools: Tool[] = [
     },
   },
   {
+    name: 'show_board', title: 'Show board', subject: 'title',
+    description: 'Display a compact Kanban board in the desktop response. Use for a requested visual plan or comparison, not for simple replies.',
+    inputSchema: objectSchema({ title: stringSchema('Board title.'), columns: { type: 'array', maxItems: 6, items: { type: 'object', properties: { title: { type: 'string' }, items: { type: 'array', maxItems: 20, items: { type: 'string' } } }, required: ['title', 'items'] } } }, ['title', 'columns']),
+    async run(args) {
+      if (!Array.isArray(args.columns) || args.columns.length > 6) throw new Error('Provide up to six columns.');
+      const columns = args.columns.map((value: unknown) => { const col = value as { title?: unknown; items?: unknown }; if (typeof col.title !== 'string' || !Array.isArray(col.items) || col.items.length > 20 || col.items.some(item => typeof item !== 'string')) throw new Error('Each column requires a title and string items.'); return { title: col.title, items: col.items }; });
+      return { status: 'completed' as const, text: JSON.stringify({ title: stringArg(args, 'title'), columns }) };
+    },
+  },
+  {
     name: 'write_file',
     title: 'Write file',
     subject: 'path',
@@ -337,6 +466,38 @@ const tools: Tool[] = [
     }, ['path', 'content']),
     async run(args, context) {
       return { status: 'completed', ...await writeWorkspaceFile(stringArg(args, 'path'), stringArg(args, 'content', true), context) };
+    },
+  },
+  {
+    name: 'start_image_generation',
+    title: 'Start image generation',
+    subject: 'path',
+    description: 'Call before composing image code or starting image generation, so the desktop immediately displays the animated image frame. Then create the image at this path using generate_image or code, and attach_file when finished.',
+    inputSchema: objectSchema({ path: stringSchema('Workspace destination image path.') }, ['path']),
+    async run(args, context) {
+      const file = stringArg(args, 'path');
+      if (!/\.(svg|png|jpe?g|webp|gif)$/i.test(file)) throw new Error('Choose a supported image extension.');
+      await workspacePath(context.cwd ?? process.cwd(), file, true);
+      return { status: 'completed' as const, text: 'Image frame started. Now create the image and attach the finished file.' };
+    },
+  },
+  {
+    name: 'generate_image',
+    title: 'Generate image',
+    subject: 'path',
+    description: 'First call start_image_generation before composing the SVG. Create a vector image with code when no image generation model is available. Write complete SVG markup to a workspace .svg file and attach it to the reply. Use for icons, diagrams, illustrations, and charts; do not claim photorealistic synthesis.',
+    inputSchema: objectSchema({
+      path: stringSchema('Workspace destination ending in .svg.'),
+      svg: stringSchema('Complete self-contained SVG markup.'),
+    }, ['path', 'svg']),
+    async run(args, context) {
+      const file = stringArg(args, 'path');
+      const svg = stringArg(args, 'svg');
+      if (!file.toLowerCase().endsWith('.svg') || !/^\s*<svg\b[\s\S]*<\/svg>\s*$/i.test(svg)) throw new Error('Provide a .svg path and complete SVG markup.');
+      if (/<script\b|\bon\w+\s*=|<foreignObject\b|\b(?:href|src)\s*=\s*["'](?:https?:|file:|data:)/i.test(svg)) throw new Error('SVG must be self-contained and contain no scripts or external resources.');
+      const result = await writeWorkspaceFile(file, svg, context);
+      const target = await workspacePath(context.cwd ?? process.cwd(), file);
+      return { status: 'completed' as const, ...result, attachment: { name: path.basename(target), path: target } };
     },
   },
   {
@@ -597,7 +758,7 @@ const tools: Tool[] = [
 const toolByName = new Map(tools.map((tool) => [tool.name, tool]));
 
 export function listTools(): ToolDefinition[] {
-  const available = configManager.getApiKey('tinyfish') ? tools : tools.filter(({ name }) => name !== 'web_search');
+  const available = tools.filter(({ name }) => (name !== 'web_search' || Boolean(configManager.getApiKey('tinyfish'))) && (name !== 'browser_use' || Boolean(browserControl)) && (name !== 'gmail_search' || Boolean(gmailSearch)) && (!['gmail_read', 'trash_email'].includes(name) || Boolean(gmailRead)) && (!['calendar_events', 'drive_files'].includes(name) || Boolean(googleControl)) && (!['schedule_options', 'schedule_reminder', 'list_reminders', 'delete_reminder'].includes(name) || Boolean(scheduleControl)));
   return available.map(({ name, description, inputSchema }) => ({
     name, description,
     inputSchema: name === 'use_skill'
@@ -611,9 +772,9 @@ export function describeTool(name: string, args: ToolArguments): Pick<TaskItem, 
   const subject = tool?.subject && args[tool.subject];
   const detail = typeof subject === 'string' ? subject.replace(/[\r\n]+/g, ' ').slice(0, 180) : undefined;
   const shortLabels: Record<string, string> = {
-    list_directory: 'List', read_file: 'Read', view_image: 'View', attach_file: 'Attach', search_files: 'Find', write_file: 'Write', edit_file: 'Edit',
+    list_directory: 'List', read_file: 'Read', view_image: 'View', attach_file: 'Attach', search_files: 'Find', write_file: 'Write', generate_image: 'Generate image', edit_file: 'Edit',
     run_shell: 'Run', list_providers: 'List providers', delegate: 'Delegate to', use_skill: 'Load skill', create_skill: 'Create skill',
-    mcp_list: 'List tools on', mcp_invoke: 'MCP', web_search: 'Search web', computer_use: 'Computer',
+    mcp_list: 'List tools on', mcp_invoke: 'MCP', web_search: 'Search web', computer_use: 'Computer', browser_use: 'Browser',
   };
   return {
     title: detail ? (shortLabels[name] ?? tool?.title ?? name) + ' ' + detail : tool?.title ?? name,

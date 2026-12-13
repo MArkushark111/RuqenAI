@@ -292,9 +292,25 @@ export async function runShellCommand(
   if (!allowed) return { stdout: '', stderr: 'Action denied by permission settings.', exitCode: 1, denied: true };
 
   try {
-    const { stdout, stderr } = await execAsync(command, {
-      cwd, signal: options.signal, timeout: 60_000, maxBuffer: 256_000, windowsHide: true,
+    const pending = execAsync(command, {
+      cwd, signal: process.platform === 'win32' ? undefined : options.signal,
+      timeout: 60_000, maxBuffer: 256_000, windowsHide: true,
     });
+    const child = pending.child;
+    const stop = () => {
+      if (process.platform === 'win32' && child.pid) {
+        execFile('taskkill', ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true }, () => undefined);
+      } else child.kill();
+    };
+    options.signal?.addEventListener('abort', stop, { once: true });
+    let stdout: string;
+    let stderr: string;
+    try {
+      ({ stdout, stderr } = await pending);
+    } finally {
+      options.signal?.removeEventListener('abort', stop);
+    }
+    options.signal?.throwIfAborted();
     return { stdout, stderr, exitCode: 0 };
   } catch (error) {
     options.signal?.throwIfAborted();
@@ -308,3 +324,22 @@ export async function runShellCommand(
   }
 }
 import { structuredPatch } from 'diff';
+
+export async function findWorkspaceFiles(query:string, directory:string, options:WorkspaceActionOptions):Promise<string>{
+  const cwd=options.cwd??process.cwd();
+  const queue=[await workspacePath(cwd,directory)];
+  const hits:string[]=[];
+  let count=0;
+  while(queue.length){
+    options.signal?.throwIfAborted();
+    const dir=queue.pop()!;
+    for(const entry of await fs.readdir(dir,{withFileTypes:true})){
+      if(++count>10000||hits.length>=100)return [...hits,'Results truncated.'].join('\n');
+      if(entry.isSymbolicLink()||skipped.has(entry.name)||entry.name.startsWith('.'))continue;
+      const file=path.join(dir,entry.name);
+      if(entry.isDirectory())queue.push(file);
+      else if(entry.isFile()&&entry.name.toLowerCase().includes(query.toLowerCase()))hits.push(path.relative(cwd,file));
+    }
+  }
+  return hits.join('\n')||'No matching files.';
+}

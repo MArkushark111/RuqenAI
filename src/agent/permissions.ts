@@ -3,6 +3,7 @@ import { PermissionMode } from '../types/index.js';
 import { configManager } from '../config/settings.js';
 
 export interface PermissionRequest {
+  signal?: AbortSignal;
   id: string;
   type: 'shell' | 'file_write' | 'file_delete' | 'network';
   target: string;
@@ -60,7 +61,7 @@ export class PermissionManager {
 
     return new Promise<boolean>((resolve) => {
       const request: PermissionRequest = {
-        id: randomUUID(), type, target, description,
+        id: randomUUID(), type, target, description, signal,
         rememberScope: mcpApproval ? 'this exact MCP action' : type === 'shell' ? 'this exact command'
           : type === 'file_write' ? 'writes to this file' : undefined,
         onDecide: (allowed, alwaysAllow) => {

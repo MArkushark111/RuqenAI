@@ -25,6 +25,11 @@ export interface RuqenaiConfig {
   ollamaAutoDetect: boolean;
   theme: string;
   animationsEnabled: boolean;
+  terminalSidebar?: boolean;
+  terminalAllChats?: boolean;
+  terminalTheme?: string;
+  terminalFavorites?: string[];
+  terminalAutoUpdate?: boolean;
   autoCompact: boolean;
   compactThreshold: number;
   deleteChatsOnClose?: boolean;
@@ -37,11 +42,15 @@ export interface RuqenaiConfig {
   /** Selected desktop backdrop, or 'rotate' to cycle scenes. */
   homeScene?: string;
   darkDotsColored?: boolean;
+  /** Render imported wallpapers as ASCII/dot art. Off shows the original image or video. */
+  homeAscii?: boolean;
   chatBackgroundVisible?: boolean;
   chatBackgroundOpacity?: number;
   homeSuggestionsVisible?: boolean;
   /** User-authored CSS applied to the whole app. */
   customCss?: string;
+  /** Serve a minimal Ruqenai chat UI on localhost and show a takeover screen. */
+  webMode?: boolean;
   customEndpoints: Record<string, string>;
   modelRates: Record<string, TokenRates>;
   disconnectedProviders: string[];
@@ -74,7 +83,9 @@ const DEFAULT_CONFIG: RuqenaiConfig = {
   homeSceneEnabled: true,
   homeBackground: null,
   homeScene: 'rotate',
+  homeAscii: true,
   customCss: '',
+  webMode: false,
   customEndpoints: {},
   modelRates: {},
   disconnectedProviders: [],
@@ -317,7 +328,7 @@ class ConfigManager {
   }
 
   public getOllamaHost(): string {
-    return process.env.OLLAMA_HOST || this.config.ollamaHost;
+    return this.config.ollamaHost || process.env.OLLAMA_HOST || DEFAULT_CONFIG.ollamaHost;
   }
 
   public setEndpoint(providerId: string, endpoint: string): void {

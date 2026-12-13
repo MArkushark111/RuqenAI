@@ -1,0 +1,791 @@
+{
+  "custom": {
+    "name": "Custom endpoint",
+    "category": "Local & Edge",
+    "env": "CUSTOM_API_KEY",
+    "url": "",
+    "kind": "endpointRequired",
+    "models": []
+  },
+  "ollama": {
+    "name": "Ollama Local",
+    "category": "Local & Edge",
+    "env": "OLLAMA_HOST",
+    "url": "http://127.0.0.1:11434/v1",
+    "kind": "native",
+    "models": []
+  },
+  "openai": {
+    "name": "OpenAI",
+    "category": "Frontier & General LLM",
+    "env": "OPENAI_API_KEY",
+    "url": "https://api.openai.com/v1",
+    "kind": "compatible",
+    "models": [
+      "gpt-4.1",
+      "gpt-4.1-mini",
+      "gpt-4o",
+      "gpt-4o-mini",
+      "o3-mini",
+      "o1"
+    ]
+  },
+  "anthropic": {
+    "name": "Anthropic",
+    "category": "Frontier & General LLM",
+    "env": "ANTHROPIC_API_KEY",
+    "url": "https://api.anthropic.com/v1",
+    "kind": "native",
+    "models": []
+  },
+  "gemini": {
+    "name": "Google Gemini",
+    "category": "Frontier & General LLM",
+    "env": "GEMINI_API_KEY",
+    "url": "https://generativelanguage.googleapis.com/v1beta/openai",
+    "kind": "native",
+    "models": [
+      "gemini-2.5-pro",
+      "gemini-2.0-flash-thinking-exp",
+      "gemini-2.0-flash",
+      "gemini-1.5-pro"
+    ]
+  },
+  "google-cloud-ai": {
+    "name": "Google Cloud AI (Vertex)",
+    "category": "Frontier & General LLM",
+    "env": "GOOGLE_CLOUD_ACCESS_TOKEN",
+    "url": "",
+    "kind": "endpointRequired",
+    "models": []
+  },
+  "azure-openai": {
+    "name": "Microsoft Azure OpenAI",
+    "category": "Frontier & General LLM",
+    "env": "AZURE_OPENAI_API_KEY",
+    "url": "",
+    "kind": "endpointRequired",
+    "models": []
+  },
+  "bedrock": {
+    "name": "Amazon Bedrock",
+    "category": "Frontier & General LLM",
+    "env": "AWS_BEARER_TOKEN_BEDROCK",
+    "url": "",
+    "kind": "endpointRequired",
+    "models": []
+  },
+  "cohere": {
+    "name": "Cohere",
+    "category": "Frontier & General LLM",
+    "env": "COHERE_API_KEY",
+    "url": "https://api.cohere.ai/compatibility/v1",
+    "kind": "compatible",
+    "models": [
+      "command-r-plus-08-2024"
+    ]
+  },
+  "mistral": {
+    "name": "Mistral AI",
+    "category": "Frontier & General LLM",
+    "env": "MISTRAL_API_KEY",
+    "url": "https://api.mistral.ai/v1",
+    "kind": "compatible",
+    "models": [
+      "mistral-large-latest",
+      "codestral-latest"
+    ]
+  },
+  "meta": {
+    "name": "Meta AI",
+    "category": "Frontier & General LLM",
+    "env": "META_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "xai": {
+    "name": "xAI",
+    "category": "Frontier & General LLM",
+    "env": "XAI_API_KEY",
+    "url": "https://api.x.ai/v1",
+    "kind": "compatible",
+    "models": [
+      "grok-2-latest"
+    ]
+  },
+  "perplexity": {
+    "name": "Perplexity AI",
+    "category": "Frontier & General LLM",
+    "env": "PERPLEXITY_API_KEY",
+    "url": "https://api.perplexity.ai",
+    "kind": "compatible",
+    "models": [
+      "sonar-reasoning-pro",
+      "sonar-pro"
+    ]
+  },
+  "deepseek": {
+    "name": "DeepSeek",
+    "category": "Frontier & General LLM",
+    "env": "DEEPSEEK_API_KEY",
+    "url": "https://api.deepseek.com",
+    "kind": "compatible",
+    "models": [
+      "deepseek-flash",
+      "deepseek-v4-pro"
+    ]
+  },
+  "ai21": {
+    "name": "AI21 Labs",
+    "category": "Frontier & General LLM",
+    "env": "AI21_API_KEY",
+    "url": "https://api.ai21.com/studio/v1",
+    "kind": "compatible",
+    "models": [
+      "jamba-1.5-large"
+    ]
+  },
+  "aleph-alpha": {
+    "name": "Aleph Alpha",
+    "category": "Frontier & General LLM",
+    "env": "ALEPH_ALPHA_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "writer": {
+    "name": "Writer",
+    "category": "Frontier & General LLM",
+    "env": "WRITER_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "reka": {
+    "name": "Reka AI",
+    "category": "Frontier & General LLM",
+    "env": "REKA_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "inflection": {
+    "name": "Inflection AI",
+    "category": "Frontier & General LLM",
+    "env": "INFLECTION_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "nvidia": {
+    "name": "NVIDIA NIM",
+    "category": "Fast Cloud Inference",
+    "env": "NVIDIA_API_KEY",
+    "url": "https://integrate.api.nvidia.com/v1",
+    "kind": "compatible",
+    "models": [
+      "nvidia/nemotron-3-super-120b-a12b",
+      "nvidia/llama-3.3-nemotron-super-49b-v1.5",
+      "meta/llama-3.3-70b-instruct",
+      "deepseek-ai/deepseek-r1",
+      "qwen/qwen3-coder-480b-a35b-instruct",
+      "moonshotai/kimi-k2-instruct",
+      "openai/gpt-oss-120b",
+      "mistralai/mistral-large-2-instruct"
+    ]
+  },
+  "groq": {
+    "name": "Groq",
+    "category": "Fast Cloud Inference",
+    "env": "GROQ_API_KEY",
+    "url": "https://api.groq.com/openai/v1",
+    "kind": "compatible",
+    "models": [
+      "llama-3.3-70b-versatile",
+      "deepseek-r1-distill-llama-70b"
+    ]
+  },
+  "together": {
+    "name": "Together AI",
+    "category": "Fast Cloud Inference",
+    "env": "TOGETHER_API_KEY",
+    "url": "https://api.together.xyz/v1",
+    "kind": "compatible",
+    "models": [
+      "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+      "deepseek-ai/DeepSeek-R1"
+    ]
+  },
+  "fireworks": {
+    "name": "Fireworks AI",
+    "category": "Fast Cloud Inference",
+    "env": "FIREWORKS_API_KEY",
+    "url": "https://api.fireworks.ai/inference/v1",
+    "kind": "compatible",
+    "models": [
+      "accounts/fireworks/models/llama-v3p3-70b-instruct",
+      "accounts/fireworks/models/deepseek-r1"
+    ]
+  },
+  "anyscale": {
+    "name": "Anyscale",
+    "category": "Fast Cloud Inference",
+    "env": "ANYSCALE_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "deepinfra": {
+    "name": "DeepInfra",
+    "category": "Fast Cloud Inference",
+    "env": "DEEPINFRA_API_KEY",
+    "url": "https://api.deepinfra.com/v1/openai",
+    "kind": "compatible",
+    "models": [
+      "deepseek-ai/DeepSeek-R1",
+      "meta-llama/Llama-3.3-70B-Instruct"
+    ]
+  },
+  "lepton": {
+    "name": "Lepton AI",
+    "category": "Fast Cloud Inference",
+    "env": "LEPTON_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "siliconflow": {
+    "name": "SiliconFlow",
+    "category": "Fast Cloud Inference",
+    "env": "SILICONFLOW_API_KEY",
+    "url": "https://api.siliconflow.cn/v1",
+    "kind": "compatible",
+    "models": [
+      "deepseek-ai/DeepSeek-R1",
+      "deepseek-ai/DeepSeek-V3"
+    ]
+  },
+  "openrouter": {
+    "name": "OpenRouter",
+    "category": "Fast Cloud Inference",
+    "env": "OPENROUTER_API_KEY",
+    "url": "https://openrouter.ai/api/v1",
+    "kind": "compatible",
+    "models": [
+      "openrouter/auto"
+    ]
+  },
+  "litellm": {
+    "name": "LiteLLM",
+    "category": "Fast Cloud Inference",
+    "env": "LITELLM_API_KEY",
+    "url": "http://localhost:4000",
+    "kind": "compatible",
+    "models": [
+      "gpt-4o"
+    ]
+  },
+  "portkey": {
+    "name": "Portkey",
+    "category": "Fast Cloud Inference",
+    "env": "PORTKEY_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "martian": {
+    "name": "Martian",
+    "category": "Fast Cloud Inference",
+    "env": "MARTIAN_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "unify": {
+    "name": "Unify",
+    "category": "Fast Cloud Inference",
+    "env": "UNIFY_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "octoai": {
+    "name": "OctoAI",
+    "category": "Fast Cloud Inference",
+    "env": "OCTOAI_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "baseten": {
+    "name": "Baseten",
+    "category": "Fast Cloud Inference",
+    "env": "BASETEN_API_KEY",
+    "url": "",
+    "kind": "endpointRequired",
+    "models": []
+  },
+  "modal": {
+    "name": "Modal",
+    "category": "Fast Cloud Inference",
+    "env": "MODAL_TOKEN_ID",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "runpod": {
+    "name": "RunPod",
+    "category": "Fast Cloud Inference",
+    "env": "RUNPOD_API_KEY",
+    "url": "",
+    "kind": "endpointRequired",
+    "models": []
+  },
+  "banana": {
+    "name": "Banana",
+    "category": "Fast Cloud Inference",
+    "env": "BANANA_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "huggingface": {
+    "name": "Hugging Face",
+    "category": "Fast Cloud Inference",
+    "env": "HF_TOKEN",
+    "url": "https://router.huggingface.co/v1",
+    "kind": "compatible",
+    "models": [
+      "meta-llama/Llama-3.3-70B-Instruct"
+    ]
+  },
+  "replicate": {
+    "name": "Replicate",
+    "category": "Fast Cloud Inference",
+    "env": "REPLICATE_API_TOKEN",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "fal": {
+    "name": "Fal.ai",
+    "category": "Fast Cloud Inference",
+    "env": "FAL_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "01-ai": {
+    "name": "01.AI",
+    "category": "Chinese Frontier LLM",
+    "env": "YI_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "baichuan": {
+    "name": "Baichuan",
+    "category": "Chinese Frontier LLM",
+    "env": "BAICHUAN_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "zhipu": {
+    "name": "Zhipu AI (BigModel)",
+    "category": "Chinese Frontier LLM",
+    "env": "ZHIPU_API_KEY",
+    "url": "https://open.bigmodel.cn/api/paas/v4",
+    "kind": "compatible",
+    "models": [
+      "glm-5.3",
+      "glm-5.3-flash"
+    ]
+  },
+  "zai": {
+    "name": "Z.ai (GLM)",
+    "category": "Chinese Frontier LLM",
+    "env": "ZAI_API_KEY",
+    "url": "https://api.z.ai/api/paas/v4",
+    "kind": "compatible",
+    "models": [
+      "glm-5.3",
+      "glm-5.3-flash"
+    ]
+  },
+  "moonshot": {
+    "name": "Moonshot AI (Kimi)",
+    "category": "Chinese Frontier LLM",
+    "env": "MOONSHOT_API_KEY",
+    "url": "https://api.moonshot.ai/v1",
+    "kind": "compatible",
+    "models": [
+      "kimi-k3.1-pro",
+      "kimi-k3.1-pro-highspeed"
+    ]
+  },
+  "qwen": {
+    "name": "Alibaba Cloud Qwen (DashScope)",
+    "category": "Chinese Frontier LLM",
+    "env": "DASHSCOPE_API_KEY",
+    "url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    "kind": "compatible",
+    "models": [
+      "qwen-max",
+      "qwen2.5-coder-32b-instruct"
+    ]
+  },
+  "baidu-ernie": {
+    "name": "Baidu Ernie",
+    "category": "Chinese Frontier LLM",
+    "env": "ERNIE_API_KEY",
+    "url": "https://qianfan.baidubce.com/v2",
+    "kind": "compatible",
+    "models": [
+      "ernie-4.0-turbo-8k"
+    ]
+  },
+  "tencent-hunyuan": {
+    "name": "Tencent Hunyuan",
+    "category": "Chinese Frontier LLM",
+    "env": "HUNYUAN_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "bytedance-doubao": {
+    "name": "ByteDance Doubao",
+    "category": "Chinese Frontier LLM",
+    "env": "ARK_API_KEY",
+    "url": "https://ark.cn-beijing.volces.com/api/v3",
+    "kind": "compatible",
+    "models": [
+      "doubao-pro-128k"
+    ]
+  },
+  "minimax": {
+    "name": "MiniMax",
+    "category": "Chinese Frontier LLM",
+    "env": "MINIMAX_API_KEY",
+    "url": "https://api.minimax.io/v1",
+    "kind": "compatible",
+    "models": [
+      "MiniMax-M2.5"
+    ]
+  },
+  "stepfun": {
+    "name": "StepFun",
+    "category": "Chinese Frontier LLM",
+    "env": "STEPFUN_API_KEY",
+    "url": "https://api.stepfun.com/v1",
+    "kind": "compatible",
+    "models": [
+      "step-2-16k"
+    ]
+  },
+  "stability": {
+    "name": "Stability AI",
+    "category": "Image Generation",
+    "env": "STABILITY_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "midjourney": {
+    "name": "Midjourney",
+    "category": "Image Generation",
+    "env": "MIDJOURNEY_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "bfl": {
+    "name": "Black Forest Labs",
+    "category": "Image Generation",
+    "env": "BFL_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "ideogram": {
+    "name": "Ideogram",
+    "category": "Image Generation",
+    "env": "IDEOGRAM_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "recraft": {
+    "name": "Recraft",
+    "category": "Image Generation",
+    "env": "RECRAFT_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "leonardo": {
+    "name": "Leonardo.ai",
+    "category": "Image Generation",
+    "env": "LEONARDO_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "runway": {
+    "name": "Runway",
+    "category": "Video Generation",
+    "env": "RUNWAY_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "pika": {
+    "name": "Pika",
+    "category": "Video Generation",
+    "env": "PIKA_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "luma": {
+    "name": "Luma AI",
+    "category": "Video Generation",
+    "env": "LUMA_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "kling": {
+    "name": "Kling AI",
+    "category": "Video Generation",
+    "env": "KLING_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "hailuo": {
+    "name": "Hailuo AI (MiniMax)",
+    "category": "Video Generation",
+    "env": "HAILUO_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "sora": {
+    "name": "Sora (OpenAI)",
+    "category": "Video Generation",
+    "env": "OPENAI_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "heygen": {
+    "name": "HeyGen",
+    "category": "Video Generation",
+    "env": "HEYGEN_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "synthesia": {
+    "name": "Synthesia",
+    "category": "Video Generation",
+    "env": "SYNTHESIA_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "d-id": {
+    "name": "D-ID",
+    "category": "Video Generation",
+    "env": "DID_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "elevenlabs": {
+    "name": "ElevenLabs",
+    "category": "Voice, Audio & Music",
+    "env": "ELEVENLABS_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "playht": {
+    "name": "PlayHT",
+    "category": "Voice, Audio & Music",
+    "env": "PLAYHT_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "deepgram": {
+    "name": "Deepgram",
+    "category": "Voice, Audio & Music",
+    "env": "DEEPGRAM_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "assemblyai": {
+    "name": "AssemblyAI",
+    "category": "Voice, Audio & Music",
+    "env": "ASSEMBLYAI_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "rev-ai": {
+    "name": "Rev AI",
+    "category": "Voice, Audio & Music",
+    "env": "REVAI_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "whisper": {
+    "name": "Whisper",
+    "category": "Voice, Audio & Music",
+    "env": "OPENAI_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "suno": {
+    "name": "Suno",
+    "category": "Voice, Audio & Music",
+    "env": "SUNO_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "udio": {
+    "name": "Udio",
+    "category": "Voice, Audio & Music",
+    "env": "UDIO_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "pinecone": {
+    "name": "Pinecone",
+    "category": "Vector DB & Embeddings",
+    "env": "PINECONE_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "weaviate": {
+    "name": "Weaviate",
+    "category": "Vector DB & Embeddings",
+    "env": "WEAVIATE_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "qdrant": {
+    "name": "Qdrant",
+    "category": "Vector DB & Embeddings",
+    "env": "QDRANT_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "milvus": {
+    "name": "Milvus",
+    "category": "Vector DB & Embeddings",
+    "env": "MILVUS_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "chroma": {
+    "name": "Chroma",
+    "category": "Vector DB & Embeddings",
+    "env": "CHROMA_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "zilliz": {
+    "name": "Zilliz",
+    "category": "Vector DB & Embeddings",
+    "env": "ZILLIZ_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "voyage": {
+    "name": "Voyage AI",
+    "category": "Vector DB & Embeddings",
+    "env": "VOYAGE_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "jina": {
+    "name": "Jina AI",
+    "category": "Vector DB & Embeddings",
+    "env": "JINA_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "nomic": {
+    "name": "Nomic",
+    "category": "Vector DB & Embeddings",
+    "env": "NOMIC_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "clarifai": {
+    "name": "Clarifai",
+    "category": "Vision & Enterprise AI",
+    "env": "CLARIFAI_PAT",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "roboflow": {
+    "name": "Roboflow",
+    "category": "Vision & Enterprise AI",
+    "env": "ROBOFLOW_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "landing-ai": {
+    "name": "Landing AI",
+    "category": "Vision & Enterprise AI",
+    "env": "LANDING_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "scale": {
+    "name": "Scale AI",
+    "category": "Vision & Enterprise AI",
+    "env": "SCALE_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "snorkel": {
+    "name": "Snorkel AI",
+    "category": "Vision & Enterprise AI",
+    "env": "SNORKEL_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  },
+  "labelbox": {
+    "name": "Labelbox",
+    "category": "Vision & Enterprise AI",
+    "env": "LABELBOX_API_KEY",
+    "url": "",
+    "kind": "catalog",
+    "models": []
+  }
+}
