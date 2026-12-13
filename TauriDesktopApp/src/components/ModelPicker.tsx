@@ -9,11 +9,13 @@ export function ModelPicker({
   prefs,
   keys,
   remote,
+  refreshOllama,
   configure,
   manage,
 }: {
   prefs: Prefs;
   keys: string[];
+  refreshOllama: () => void;
   remote: Record<string, string[]>;
   configure: (p: Partial<Prefs>) => void;
   manage: () => void;
@@ -25,7 +27,10 @@ export function ModelPicker({
   const groups = [...new Set([prefs.provider, ...keys])].filter((id) => providers[id]);
   return (
     <>
-      <Popover.Root onOpenChange={() => show(false)}>
+      <Popover.Root onOpenChange={(open) => {
+        show(false);
+        if (open) refreshOllama();
+      }}>
         <Popover.Trigger asChild>
           <Button variant="ghost" size="sm" className="menu-trigger model" title="Choose model">
             <Mark id={prefs.provider} />

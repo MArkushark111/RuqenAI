@@ -21,6 +21,7 @@ try {
           case 'library':
             return { chats, prefs: {} };
           case 'endpoints':return {};
+          case 'models': return a.provider === 'ollama' ? ['llama3.2:latest', 'qwen2.5:3b'] : [];
           case 'configured':
             return ['deepseek', 'ollama'];
           case 'save': {
@@ -153,6 +154,7 @@ try {
   await page.getByTitle('Choose model').click();
   await page.getByTitle('Switch model').click();
   await page.waitForTimeout(260);
+  await page.getByTitle('qwen2.5:3b',{exact:true}).waitFor();
   await page.screenshot({path:'models.png'});
   await page.getByText('DeepSeek V4 Pro', { exact: true }).click();
   assert.equal(await page.getByTitle('Switch model').getAttribute('aria-expanded'),'false');

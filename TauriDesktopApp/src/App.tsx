@@ -163,6 +163,25 @@ export default function App() {
   const ProfileIcon = profiles[permission].icon;
   const ModeIcon = modes[mode];
   const warn = (e: unknown) => notify(String(e));
+  const checkingOllama = useRef(false);
+  async function refreshOllama() {
+    if (!native || checkingOllama.current) return;
+    checkingOllama.current = true;
+    try {
+      const names = await invoke<string[]>('models', { provider: 'ollama' });
+      setRemote(prev => ({ ...prev, ollama: names }));
+    } catch {
+      // Ollama is optional and may have stopped since the last check.
+      setRemote(prev => prev.ollama?.length ? { ...prev, ollama: [] } : prev);
+    } finally {
+      checkingOllama.current = false;
+    }
+  }
+  useEffect(() => {
+    void refreshOllama();
+    window.addEventListener('focus', refreshOllama);
+    return () => window.removeEventListener('focus', refreshOllama);
+  }, []);
   async function reload() {
     const data = await library();
     setChats(data.chats);
@@ -1102,6 +1121,7 @@ export default function App() {
                     prefs={prefs}
                     keys={keys}
                     remote={remote}
+                    refreshOllama={refreshOllama}
                     configure={configure}
                     manage={() => {
                       changeProvider(prefs.provider);
@@ -1480,7 +1500,9 @@ export default function App() {
                               Use “{query.trim()}”
                             </button>
                           )}
-                          <p className="empty">Refresh to list installed models or enter a model ID.</p>
+                          <p className="empty">{provider === 'ollama'
+                            ? 'Installed chat models appear automatically when Ollama is running.'
+                            : 'Refresh to list models or enter a model ID.'}</p>
                         </div>
                         {!keys.includes(provider) && (
                           <Button onClick={() => dialog('settings')}>

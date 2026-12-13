@@ -192,7 +192,11 @@ fn request(
 }
 #[tauri::command]
 async fn models(app: AppHandle, provider: String) -> Result<Vec<String>> {
-    let data = request(&app, &provider, "models", reqwest::Method::GET)?
+    let mut req = request(&app, &provider, "models", reqwest::Method::GET)?;
+    if provider == "ollama" {
+        req = req.timeout(std::time::Duration::from_secs(3));
+    }
+    let data = req
         .send()
         .await
         .map_err(err)?
@@ -206,6 +210,7 @@ async fn models(app: AppHandle, provider: String) -> Result<Vec<String>> {
         .ok_or("No model list")?
         .iter()
         .filter_map(|m| m["id"].as_str().map(String::from))
+        .filter(|id| provider != "ollama" || !id.to_ascii_lowercase().contains("embed"))
         .collect())
 }
 
